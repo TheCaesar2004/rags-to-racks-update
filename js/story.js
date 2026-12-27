@@ -48,7 +48,8 @@ const ICON_WORD={bolt:'lightning bolt',skull:'skull',flame:'flame',heart:'heart'
 const CHAT=[['toby','I swept the floor. The floor won.'],['toby','I almost did a kickflip. Almost is a trick too.'],['nana','I bit the thread. Then I bit the button. Lunch!'],['nana','Dex called me old. I sewed his sleeves shut.'],['gerald','Coo. (He wants a raise.)'],['gerald','Coo coo. (He wants a smaller hat.)'],
  ['chef','I dropped a noodle in a hoodie. Now it is a feature.'],['coach','THAT SEAM IS STRAIGHT! I AM SO PROUD!'],['chonk','Zzz. (Chonk approved 40 shirts.)'],['aida','Mrrp. (She sat on the plans. They are her plans now.)'],['tina','I measured the elevator. It is one elevator tall.'],['rex','I am broke. Ignore the watch. And the boat.'],['prof','I have invented pants! Oh. We have those.'],
  ['dj','Battery at 2%. Me, not the phone.'],['mime','...'],['turbo','I took the stairs. On the scooter.'],['twin','It looks great. No it does not. Yes it does.'],['ninja','NOBODY HEARD ME COME IN, RIGHT?'],['wifi','I turned the sewing machine off and on. Magic.'],
- ['grub','I pay rent to YOU now. I like it. It hurts.'],['dex','I drew my own shirt today. It is bad. It is mine.'],['kloud','We hid the fog machine. We forgot where. Everywhere.'],['yeti','I am warm. I am cute. I am in the lift. It is stuck.'],['human','I enjoyed my human lunch of one battery.'],['moreau','I wore a hoodie. Alone. For research.'],['mega','I made ONE shirt today. It took all day. I love it.']];
+ ['grub','I pay rent to YOU now. I like it. It hurts.'],['dex','I drew my own shirt today. It is bad. It is mine.'],['kloud','We hid the fog machine. We forgot where. Everywhere.'],['yeti','I am warm. I am cute. I am in the lift. It is stuck.'],['human','I enjoyed my human lunch of one battery.'],['moreau','I wore a hoodie. Alone. For research.'],['mega','I made ONE shirt today. It took all day. I love it.'],
+ ['milo','Is the spool supposed to glow? It is glowing.'],['jason','Fixed the lift. Do not press 3.'],['monty','First you get the hanger. Then you get the coat.'],['tyke','I sewed with the gloves on. Do not look at it.'],['labdex','Ketchup. Left sleeve. Tuesday, around noon.'],['trevor','I AM CALM! THIS IS MY CALM VOICE!'],['walter','This purple is 99 percent pure. The rest is glitter.'],['weeknight','It is Friday. I am off the clock.'],['profzip','I made pants with infinite pockets. I lost my keys.'],['blake','This hoodie gets me. Nobody else does.']];
 
 /* ---------- message bubbles ---------- */
 // RR.say(crewId, text, {mood, name, secs, ttl, first: go to the front, now: also replace the bubble on screen}). At most one on screen and one waiting.
@@ -60,7 +61,7 @@ function pump(){
  q=q.filter(m=>now()-m.at<m.ttl&&(!m.o.when||m.o.when()));const m=q.shift();if(!m)return;
  const b=el('button','sayB'+(BOSS[m.id]&&!crewLv(m.id)?' foe':''),`<span class="sayFace">${m.o.face||(LOOKS[m.id]?personHead(m.id,{mood:m.o.mood||'happy'}):'')}</span><span class="sayTx"><b>${esc(nameOf(m.id,m.o))}</b><span>${esc(m.text)}</span></span>`);
  b.setAttribute('aria-live','polite');b.onclick=()=>hush();$('app').appendChild(b);place(b);
- cur={m,b,t0:now(),end:now()+(m.o.secs?m.o.secs*1000:1700+m.text.length*48)};SFX.play('bubble')}
+ cur={m,b,t0:now(),end:now()+Math.max((m.o.secs||0)*1000,2400+m.text.length*62)};SFX.play('bubble')}
 function place(b){const h=$('hud')?.getBoundingClientRect(),a=$('app').getBoundingClientRect(),t=document.querySelector('#toasts .toast:not(.bye)')?.getBoundingClientRect();
  const y=Math.max(h&&h.height?h.bottom-a.top:0,t?t.bottom-a.top:0)+8;b.style.top=y>8?y+'px':'calc(var(--sat) + 74px)'}
 function hush(gap=350){if(!cur)return;const b=cur.b;cur=null;gapUntil=now()+gap;b.classList.add('off');setTimeout(()=>b.remove(),200)}
@@ -132,6 +133,30 @@ function guide(){
  if(now()-since>300&&now()-shown>(shown?S.goal<9?6000:8000:0)){shown=now();RR.point(w,{secs:4,auto:1})}}
 setInterval(guide,250);
 
+/* ---------- the step card: what to do now, and why. It stays until it is done ---------- */
+// One entry for each of the first goals. A tap folds it to the face, another tap opens it again.
+const STEPS=[
+ ['Tap the sewing machine','3 taps make 1 T-shirt. Make 3 of them!'],
+ ['Make the Tee Room better','People buy your shirts in the shop below. Spend that money on the button next to the room.'],
+ ['Hire a helper','A helper sews for you all day, even when you close the game.'],
+ ['Keep upgrading','A higher level makes more money with every shirt.'],
+ ['Open a new floor','Every floor makes something new. More floors, a taller tower!'],
+ ['Hire a helper here too','Every floor needs its own helper. Then it runs by itself.'],
+ ['Start a live drop','When the big round button is full, tap it. You sell to a live crowd!'],
+ ['Open your crew pack','There are characters inside. Collect them all!'],
+ ['Pick a boss for a floor','Put a character in charge. That floor makes much more money.']];
+let card=null,cardKey='',folded=false;
+function steps(){
+ const k=S.started&&!demo&&S.goal<STEPS.length&&!UI.busy()&&!cur&&!document.body.dataset.full?S.goal+(RR.goalReady()?'r':''):'';
+ if(k===cardKey){if(card)place(card);return}
+ const was=cardKey;cardKey=k;if(card){card.remove();card=null}if(!k)return;
+ const done=k.endsWith('r');let[h,t]=STEPS[S.goal];if(done){h='Well done!';t='Take your gift: tap the bar at the bottom.'}
+ if(steps.last!==k){steps.last=k;folded=false}
+ card=el('button','stepC'+(folded?' fold':'')+(was?' still':''),`<span class="sayFace">${personHead('nana',{mood:done?'love':'happy'})}</span><span class="stepT"><small>Step ${S.goal+1} of ${STEPS.length}</small><b>${h}</b><span>${t}</span></span>`);
+ card.onclick=()=>{folded=!folded;card.classList.toggle('fold',folded);SFX.play('tap')};$('app').appendChild(card);place(card)}
+setInterval(steps,250);
+RR.on('goalClaim',()=>{if(S.goal===STEPS.length&&S.started&&!demo&&said('school'))RR.say('nana',`You know it all now! Build ${city().need} floors, beat ${BOSS[city().boss].who}, and then we get Dex.`,{mood:'love',ttl:40,first:1})});
+
 /* ---------- beats: short lines about what just happened ---------- */
 const live=()=>S.started&&!demo;
 const cityKey=k=>'c'+S.city+k;
@@ -191,15 +216,44 @@ function title(){return new Promise(ok=>{
  const done=()=>{if(!run)return;run=false;removeEventListener('keydown',done);SFX.unlock();S=real;demo=false;document.body.classList.remove('titleOn');RR.emit('city',{demo:0});ok(w)};
  w.addEventListener('pointerup',done,{once:true});addEventListener('keydown',done)})}
 
-/* ---------- the comic beat, four seconds ---------- */
+/* ---------- the opening story: ten pictures. It waits for a tap on every one, Skip ends it ---------- */
 const CAR=`<svg viewBox="0 0 320 150" class="cCar"><g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M18 108Q8 70 44 64L96 58 118 26Q122 20 130 20H150L138 60H250Q300 64 306 92V112H18Z" fill="#f95348"/><path d="M18 92H306" stroke="#b52d33" stroke-width="5"/><path d="M286 74h16v14h-18Z" fill="#ffe27a"/><path d="M150 82h26" stroke-width="5"/><circle cx="78" cy="114" r="27" fill="#3a2a48"/><circle cx="78" cy="114" r="11" fill="#fff3da"/><circle cx="244" cy="114" r="27" fill="#3a2a48"/><circle cx="244" cy="114" r="11" fill="#fff3da"/></g><text x="196" y="103" font-family="Lilita" font-size="22" fill="#fff3da" text-anchor="middle" stroke="${INK}" stroke-width="5" paint-order="stroke">VANTA</text></svg>`;
 const KEYS=`<svg viewBox="0 0 90 60" class="cKeys"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><circle cx="24" cy="26" r="17" fill="none" stroke-width="13"/><circle cx="24" cy="26" r="17" fill="none" stroke="#ffc531" stroke-width="5"/><path d="M38 28L80 18l3 9-8 3 2 7-8 2-3-6-24 6Z" fill="#ffc531"/><path d="M34 36L62 52l-5 7-22-10Z" fill="#dfe6f2"/></g></svg>`;
-function comic(sketch){
- const paper=`<div class="cSketch"><i>MY<br>DESIGN</i>${sketch||''}</div>`;
- const w=stage('comicS',`<div class="cP p1"><div class="cNight"></div><div class="cRide"><div class="cDex">${personSVG('dex',{mood:'love'})}</div>${paper}${CAR}</div><p class="cSay s1">Your design? MY design now!</p><h3>Dex stole your design.</h3></div>
- <div class="cP p2"><div class="cDoor"></div><div class="cGrub">${personSVG('grub',{mood:'meh'})}</div>${KEYS}<p class="cSay s2">Here, kid. Nobody lasts past floor 5!</p><h3>You got one broken room.</h3></div>`);
- SFX.play('whoosh');setTimeout(()=>!w._e&&SFX.play('honk'),350);setTimeout(()=>!w._e&&SFX.play('coin'),1750);
- return orTap(w,4000).then(()=>w.end())}
+const NIGHT=`<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax slice" class="ovBg"><path d="M0 0H400V420H0Z" fill="#4a3a78"/><path d="M0 0H400V420H0Z" fill="url(#ovL)"/><defs><radialGradient id="ovL" cx=".78" cy=".62" r=".6"><stop stop-color="#ffd97a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd97a" stop-opacity="0"/></radialGradient></defs><g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M34 44H156V178H34Z" fill="#1f2a5c"/><circle cx="120" cy="82" r="17" fill="#ffe9b0" stroke="none"/><path d="M52 74v.1M78 100v.1M62 130v.1M98 126v.1M136 128v.1" stroke="#fff"/><path d="M34 178V146H56V130H80V152H104V138H128V156H156V178Z" fill="#32224e" stroke="none"/><path d="M95 44V178M34 111H156" stroke-width="5"/><path d="M34 44H156V178H34Z" fill="none"/>
+<g fill="#fffaf0" stroke-width="5"><path d="M196 58l54-6 6 66-54 6Z"/><path d="M276 40l52 7-9 66-52-7Z"/><path d="M212 146l50 5-6 58-50-5Z"/></g><g fill="none" stroke-width="4"><path d="M212 76l12-7 8 5 8-7 12 5 2 12-9 2 2 22-27 3-2-22-8 1Z" stroke="#f95348"/><path d="M288 64l18 2 14 4-8 34-9-1 1-22-7 20-9-2Z" stroke="#2747a8"/><path d="M220 184q2-20 18-18 14 2 12 18 10 2 12 6-20-8-42-6Z" stroke="#2f9d97"/></g>
+<path d="M-10 330H410V430H-10Z" fill="#8a5a3c"/><path d="M-10 330H410" /><path d="M322 330V258" stroke-width="9"/><path d="M288 262L306 216H340L358 262Z" fill="#ffc531"/><path d="M300 330H346" stroke-width="12"/></g></svg>`;
+const STREET=`<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax slice" class="ovBg"><path d="M0 0H400V420H0Z" fill="#ffb98a"/><circle cx="300" cy="120" r="62" fill="#ffe2a0"/><path d="M0 330V150H60V110H120V190H170V130H226V210H280V160H340V120H400V330Z" fill="#c96f74"/><path d="M0 340V220H44V250H96V200H150V260H214V226H262V270H330V214H400V340Z" fill="#8d4a68"/><g fill="#ffd97a"><path d="M58 226h12v14h-12ZM108 220h12v14h-12ZM128 220h12v14h-12ZM230 246h12v14h-12ZM346 238h12v14h-12ZM366 238h12v14h-12ZM346 266h12v14h-12Z"/></g><path d="M0 336H400V420H0Z" fill="#6b4a72"/><path d="M0 336H400" stroke="${INK}" stroke-width="6"/></svg>`;
+const DEXCITY=`<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax slice" class="ovBg"><path d="M0 0H400V420H0Z" fill="#43306a"/><path d="M0 330V210H52V170H104V240H140V330ZM300 330V180H346V220H400V330Z" fill="#5c3f86"/><g stroke="${INK}" stroke-width="6" stroke-linejoin="round"><path d="M150 340V62H292V340Z" fill="#2f2838"/><path d="M136 40H306V104H136Z" fill="#f95348"/>${Array.from({length:15},(_,i)=>`<path d="M${166+(i%3)*40} ${120+(i/3|0)*36}h28v20h-28Z" fill="${i%4?'#ffd97a':'#7a5cff'}" stroke-width="4"/>`).join('')}</g><text x="221" y="86" text-anchor="middle" font-family="Lilita" font-size="42" fill="#fff6dc" stroke="${INK}" stroke-width="8" paint-order="stroke">VANTA</text><path d="M0 336H400V420H0Z" fill="#51405f"/><path d="M0 336H400" stroke="${INK}" stroke-width="6"/><path d="M20 378h50M110 378h50M200 378h50M290 378h50" stroke="#fff3da" stroke-width="7" stroke-linecap="round"/></svg>`;
+const ROOM=`<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax slice" class="ovBg"><path d="M0 0H400V420H0Z" fill="#5f8c8a"/><path d="M0 0H400V420H0Z" fill="#23172c" opacity=".12"/><g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M250 30l22 44-20 26 30 40-12 26M30 200l30 20-6 30 26 18" stroke-width="5"/><path d="M40 60H132V160H40Z" fill="#9fd2d8"/><path d="M86 60V160M40 110H132M40 60l40 38M132 150l-26-24" stroke-width="4"/><path d="M30 70l112 74" stroke="#8a5a3c" stroke-width="15"/><path d="M200 0V52" stroke-width="5"/><path d="M182 76q0-24 18-24t18 24Z" fill="#ffc531"/><path d="M-10 336H410V430H-10Z" fill="#8a5a3c"/><path d="M70 336V430M190 336V430M320 336V430" stroke-width="4"/>
+<path d="M232 300H384M250 300V352M368 300V352" stroke-width="10"/><path d="M252 296V282H362V296ZM268 282V246Q268 232 284 232H352V282H334V254H290V282Z" fill="#3a2a48"/><path d="M362 258h8" stroke-width="12"/><path d="M279 254V276" stroke="#d9d5e0" stroke-width="5"/></g></svg>`;
+const HOPE=`<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax slice" class="ovBg"><path d="M0 0H400V420H0Z" fill="#46c5bd"/><g fill="#7fe0d6">${Array.from({length:9},(_,i)=>`<path d="M200 330L${-260+i*110} -40H${-205+i*110}Z"/>`).join('')}</g><g stroke="${INK}" stroke-width="5" stroke-linejoin="round"><path d="M306 336V150H372V336Z" fill="#2f2838"/><path d="M296 134H382V160H296Z" fill="#f95348"/>${[0,1,2,3].map(i=>`<path d="M318 ${176+i*38}h14v18h-14ZM346 ${176+i*38}h14v18h-14Z" fill="#ffd97a" stroke-width="3.500"/>`).join('')}
+${[0,1,2,3,4,5,6].map(i=>`<g class="ovF" style="--i:${i}"><path d="M170 ${304-i*36}H256V${340-i*36}H170Z" fill="${['#f95348','#ffc531','#7a5bd0','#ff8fa3','#5aa2ee','#63d07f','#ffc531'][i]}"/><path d="M182 ${312-i*36}h16v16h-16ZM206 ${312-i*36}h16v16h-16ZM230 ${312-i*36}h16v16h-16Z" fill="#fff6dc" stroke-width="3.500"/></g>`).join('')}</g><path d="M0 336H400V420H0Z" fill="#6b4a72"/><path d="M0 336H400" stroke="${INK}" stroke-width="6"/></svg>`;
+function comic(){return new Promise(ok=>{
+ const me=(mood,pose)=>{try{return heroSVG({...S.hero,mood,pose})}catch(e){return''}},who=(id,mood)=>personSVG(id,{mood}),paper='<div class="cSketch ovP"><i>MY<br>DESIGN</i></div>';
+ const A=(cls,art)=>`<div class="ovA ${cls}">${art}</div>`;
+ // [picture, side of the bubble, spoken words, story lines, sound]
+ const SC=[
+  [NIGHT+A('mid',me('happy')),'r','One day the whole city will wear this.','Every night, when everybody sleeps, you draw clothes. Hoodies, caps, jeans. Your walls are full of them.','whoosh'],
+  [NIGHT+A('close mid',me('love'))+paper,'r','This is it! This one is different!','Tonight you draw the best one of your life. You know it right away.','stamp'],
+  [STREET+A('lft',me('love'))+A('big rgt',who('dex','happy'))+paper,'r','Bro, this is FIRE. Can I hold it for a second?','In the morning you show it to Dex. He has been your best friend since first grade.','card'],
+  [STREET+'<div class="ovN"></div>'+A('mid',me('sweat')),'r','...Dex?','"I will be right back," he says. You wait all day. You wait all night. He never comes back.','flip'],
+  [DEXCITY+`<div class="cRide ovR"><div class="cDex">${who('dex','love')}</div>${CAR}</div>`,'l','Look at me now!','One month later your design is all over the city. Dex has a tower, a red car and his own brand: VANTA.','honk'],
+  [DEXCITY+A('lft',me('mad'))+A('big rgt',who('dex','love')),'r','YOUR design? Nobody even knows your name!','You run to his tower and tell him it is yours. He laughs, and the door closes.','nope'],
+  [ROOM+A('big lft',who('grub','meh'))+KEYS,'r','Here is your key. Nobody lasts past floor 5, kid.','You have no money left. The only room you can rent is cold and dusty, with a crack in the wall.','coin'],
+  [ROOM+A('big lft',who('nana','happy')),'r','That machine was mine. It still works. So do I!','In the corner stands an old sewing machine. Then somebody knocks. It is Nana Odette from next door.','bubble'],
+  [ROOM+A('lft',me('happy'))+A('big rgt',who('nana','happy')),'r','He took one drawing. He cannot take the hands that drew it.','Nana looks at your drawings for a long time. Then she smiles.','card'],
+  [HOPE+A('big lft',who('nana','love')),'l','Ready? First we need a T-shirt!','So this is the plan. One floor, then the next, then the next. Until your tower is taller than his.','win']];
+ const w=stage('openS',`<div class="ovT"><div class="ovD">${SC.map(()=>'<i><b></b></i>').join('')}</div><button class="ovK" data-ov="skip">Skip</button></div><div class="ovV"></div><div class="ovC" aria-live="polite"></div>`);
+ const last=SC.length-1;let n=-1,t0=0,over=false;const end=()=>{if(over)return;over=true;removeEventListener('keydown',key);w.end();ok()};
+ const next=()=>{if(over||n>=last)return;const[art,side,say,line,snd]=SC[++n];t0=performance.now();
+  w.querySelector('.ovV').innerHTML=`<div class="ovS k${n}">${art}<p class="cSay ${side}">${say}</p></div>`;
+  w.querySelector('.ovC').innerHTML=`<p>${line}</p>${n<last?`<button class="ovG" data-ov="next">Tap for next<span>${HAND}</span></button>`:'<button class="btn green big wide" data-ov="go">Let\'s build it!</button>'}`;
+  w.querySelectorAll('.ovD i').forEach((d,i)=>d.classList.toggle('ok',i<=n));
+  w.querySelector('.ovK').hidden=n===last;SFX.play(snd)};
+ // A tap in the first moment of a picture is a leftover from the last one.
+ const key=e=>{if(e.key==='Escape')end();else if((e.key===' '||e.key==='Enter')&&!e.target.closest?.('button'))next()};
+ w.addEventListener('click',e=>{const k=e.target.closest('[data-ov]')?.dataset.ov;if(k==='skip'||k==='go'){SFX.play('tap');return end()}if(performance.now()-t0>350)next()});addEventListener('keydown',key);
+ next()})}
 
 /* ---------- start ---------- */
 const defaultTee=()=>{const d=newDraft('tee');d.color='#c8262c';return d};

@@ -155,7 +155,7 @@ function moveHero(dt){const h=hero;if(h.ride>0){h.ride=Math.max(0,h.ride-dt);h.y
  h.y=walkOf(h.at);h.poseT-=dt;h.busy-=dt;const d=h.tx-h.x,v=(h.busy>0?300:70)*dt;
  if(Math.abs(d)>v){h.x+=Math.sign(d)*v;h.dir=d>0?1:-1;h.walk=1}else{h.x=h.tx;h.walk=0}
  if(h.busy<-5&&h.at!==heroHome()){heroGo(heroHome(),heroHome()==='shop'?heroX():heroNook());h.busy=.8}
- if(h.busy<0&&(h.idleT-=dt)<0){h.idleT=4+R()*5;if(R()<.5){h.pose='wave';h.poseT=1.4}else if(h.at==='shop'){h.tx=S.shop.boss?362+R()*10:346+R()*24}}
+ if(h.busy<0&&(h.idleT-=dt)<0){h.idleT=2+R()*3;if(R()<.4){h.pose='wave';h.poseT=1.4}else if(h.at==='shop'){h.tx=S.shop.boss?362+R()*10:346+R()*24}}
  if(!h.walk&&h.busy<0)h.dir=h.at==='shop'?-1:1}
 const heroCheer=t=>{hero.pose='cheer';hero.poseT=Math.max(hero.poseT,t)};
 
@@ -180,7 +180,7 @@ function tapFloor(i,x,y){const f=S.floors[i],w=F[i];if(!f||!w||(build&&build.i==
  if(f.hired)w.p[j]=Math.min(.999,w.p[j]+.08);
  if(combo>=10&&combo%10===0){pop('COMBO x'+combo+'!',170,wy-118,20+Math.min(10,combo/10),pick(CONF),1.2);party(sx,wy-60,8+combo/4|0);SFX.play('perfect');shake(2)}
  // Somebody under the finger? They answer too.
- if(w.boss&&Math.abs(x-62)<24&&!talking(w.bo)){w.bo.y=wy;w.bossJ=T;say(w.bo,R()<.45?crewById(w.boss)?.d||pick(SAY.boss):pick(SAY.boss),88)}
+ if(w.boss&&Math.abs(x-w.bo.x)<24&&!talking(w.bo)){w.bo.y=wy;w.bossJ=T;say(w.bo,R()<.45?crewById(w.boss)?.d||pick(SAY.boss):pick(SAY.boss),88)}
  else if(f.hired&&w.wk[j]&&Math.abs(x-sx)<20&&y<wy-34&&combo<3&&R()<.6&&!talking(w.wk[j])){w.wk[j].y=wy;say(w.wk[j],pick(SAY.worker),118)}}
 const near=(o,x,y,w,h)=>Math.abs(x-o.x)<w&&y<(o.wy??o.y)+10&&y>(o.wy??o.y)-h;
 function tapAt(px,py){const x=px/k,y=py/k+topY;
@@ -278,15 +278,25 @@ function ring(x,y,p,sp,on,secs,z){const q=13*z;cx.lineCap='round';cx.beginPath()
  if(secs)inkText(secs,x+15*z+(z<1?3:0),y+10*z,z<1?9:10,'#fff',3)}
 const SECS=['','1s','2s','3s','4s','5s','6s','7s'];
 const BUBC='#fffaf0';
+// The person in charge does rounds: stroll to a machine, look, praise or wave, stroll back. One small plan per floor.
+function patrol(w,i){
+ if(w.px==null||w.pw!==w.boss){w.pw=w.boss;w.px=62;w.pt=62;w.pd=1;w.pa='wave';w.pe=T+1.2+i*.5%1.5;w.pl=T}
+ const dt=clamp(T-w.pl,0,.1);w.pl=T;w.pv=false;
+ if(calm){w.pa='idle';return w.px=62}
+ if(w.cheer>0||talking(w.bo)||T-(w.bossJ||-9)<.5)return w.px;                 // busy with you
+ if(w.px!==w.pt){const d=w.pt-w.px,s=30*dt;w.pd=d<0?-1:1;w.pv=true;if(Math.abs(d)<=s){w.px=w.pt;w.pv=false;w.pd=w.px<60?1:R()<.5?1:-1;w.pa=pick(['wave','cheer','idle','idle']);w.pe=T+1+R()*1.6}else w.px+=Math.sign(d)*s;return w.px}
+ if(T>w.pe){if(w.pa!=='idle'||R()<.6){w.pt=pick([48,62,82,STX[Math.max(0,w.n-1)]+36].filter(x=>Math.abs(x-w.px)>12))}
+  else{const nap=(w.boss==='chonk'||w.boss==='dj')&&R()<.5;w.pa=nap?'nap':'wave';w.pd=-w.pd;w.pe=T+(nap?4:1.3)}}
+ return w.px}
 function drawFloor(i){const w=F[i],f=S.floors[i];let y=floorTop(i),dy=0;const cyc=FLOORS[i].cyc;
  if(build&&build.i===i){const b=build;dy=b.t<.95?-300*(1-Math.pow(b.t/.95,2.4)):-Math.abs(Math.sin((b.t-.95)*11))*12*Math.exp(-(b.t-.95)*6)}
  const sq=w.sq*w.sq*.02,wy=floorWalk(i),mv=dy||sq>.0005||w.flash>0;
  if(mv){cx.save();const s=w.flash>.0?1+Math.sin(w.flash*9)*.035*w.flash:1;cx.translate(200,wy+dy);cx.scale(1+sq*.35,(1-sq)*s);cx.translate(-200,-wy)}
  drawFloorBack(i,y,w.tier);
  // the person in charge
- if(w.boss){const b=w.bo,since=T-w.bossT;b.y=wy;const pop0=since<.5?back(since*2):1,z=w.boss==='chonk'||w.boss==='dj',c=(T+i*2.7)%11;b.x=62;
-  if(pop0<1){cx.save();cx.translate(62,wy);cx.scale(pop0,pop0);cx.translate(-62,-wy)}
-  person(w.boss,62,wy-(T-(w.bossJ||-9)<.4?Math.sin((T-w.bossJ)*7.8)*12:0),84,1,w.cheer>0?'cheer':c<1.3?'wave':z&&c>5?'sleep':'idle',T+i,full?'meh':'happy');if(pop0<1)unsave()}
+ if(w.boss){const b=w.bo,since=T-w.bossT;b.y=wy;const pop0=since<.5?back(since*2):1,z=w.boss==='chonk'||w.boss==='dj',bx=b.x=patrol(w,i),mv=w.pv;
+  if(pop0<1){cx.save();cx.translate(bx,wy);cx.scale(pop0,pop0);cx.translate(-bx,-wy)}
+  person(w.boss,bx,wy-(T-(w.bossJ||-9)<.4?Math.sin((T-w.bossJ)*7.8)*12:0),84,w.pd,w.cheer>0?'cheer':mv?'walk':w.pa==='nap'&&!z?'idle':w.pa==='nap'?'sleep':w.pa,T+i,full?'meh':w.pa==='cheer'?'love':'happy');if(pop0<1)unsave()}
  if(f.hired&&w.wk[0]&&w.wk[0].x<44)room('lift',0,wy,y);
  if(!(build&&build.i===i)){
  for(let j=0;j<w.n;j++){const g=w.wk[j];if(f.hired&&g){const at=g.x===g.tx;person(g.who,g.x,wy,84,g.x<g.tx||at?1:-1,w.cheer>0?'cheer':g.wait>0||g.wave>0&&!at?'wave':at?'sew':'walk',(rush?T*1.6:T)+g.ph,w.cheer>0?'love':'happy')}}
@@ -417,7 +427,7 @@ function init(){if(ready)return;root=$('world');cv=document.createElement('canva
  on('unlock',o=>{if(!S.floors[o.i])return;if(!D.f[o.i])domFloor(o.i);sync(o.i,true);const d=D.f[o.i];place(d.e);place(d.hire);place(d.look);place(d.spot);build={i:o.i,t:0};nextIn=0;SFX.play('floor');focus('floor:'+o.i)});
  on('city',o=>{demo=!!o?.demo;rebuild();cam.y=STREET;cam.to=null;cam.v=0});
  on('assign',()=>{uiT=0;if(!layers)SFX.play('pop')});
- on('crewLevel',o=>{const i=S.floors.findIndex(f=>f.boss===o.id);if(i>=0&&F[i]){F[i].cheer=2;party(62,floorWalk(i)-60,24)}});
+ on('crewLevel',o=>{const i=S.floors.findIndex(f=>f.boss===o.id);if(i>=0&&F[i]){F[i].cheer=2;party(F[i].bo.x,floorWalk(i)-60,24)}});
  on('dropDone',()=>{for(let j=0;j<5;j++){const c=spawn(true);if(c)c.x-=j*26}heroCheer(3);vipT=Math.min(vipT,14)});
  on('goalClaim',()=>{heroCheer(1.5);setTimeout(pads,400)});on('fanLevel',()=>heroCheer(1.5));
  on('cash',()=>{if(uiT>.03)uiT=.03})}

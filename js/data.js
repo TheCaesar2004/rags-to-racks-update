@@ -63,7 +63,7 @@ const CREW=[
  {id:'nana',  n:'Nana Odette',      r:'c',sk:['all',.03],  d:'Neighbor. Knits. Bites.'},
  {id:'toby',  n:'Toby',             r:'c',sk:['tap',.15],  d:'Future skate legend. Current floor sweeper.'},
  {id:'rex',   n:'Rex',              r:'c',sk:['shop',.05], d:'Always "broke". Nice watch though.'},
- {id:'prof',  n:'Professor Plume',  r:'c',sk:['trend',.06],d:'A genius. Lost his glasses. They are on his head.'},
+ {id:'prof',  n:'Professor Plume',  r:'c',sk:['trend',.06],d:'A genius. Lost his glasses. Twice today.'},
  {id:'chef',  n:'Chef Tomo',        r:'c',sk:['off',.06],  d:'Sews noodles. Cooks hoodies. Close enough.'},
  {id:'coach', n:'Coach Bruna',      r:'c',sk:['hype',.05], d:'Only knows how to shout.'},
  {id:'chonk', n:'Chonk',            r:'c',sk:['off',.06],  d:'A cat. Supervises by sleeping.'},
@@ -82,7 +82,7 @@ const CREW=[
  {id:'zed',   n:'Zed',              r:'e',sk:['luck',.1],  d:'Collector of few words.'},
  {id:'wifi',  n:'The Wi-Fi Wizard', r:'e',sk:['off',.12],  d:'Turned it off and on again. In 1342.'},
  {id:'sock',  n:'Sir Oddsock',      r:'e',sk:['all',.06],  d:'Knight of every sock you ever lost.'},
- {id:'baron', n:'Baron von Button', r:'e',sk:['shop',.12], d:'Owns 9,000 buttons. Zero shirts.'},
+ {id:'baron', n:'Baron von Button', r:'e',sk:['shop',.12], d:'Owns 9,000 buttons. No two match.'},
  {id:'dex',   n:'Dex',              r:'e',sk:['drop',.12], d:'Ex-best-friend. Says sorry with overtime.',boss:1},
  {id:'kloud', n:'KLOUD',            r:'e',sk:['hype',.12], d:'Hype duo. Zero chill.',boss:1},
  {id:'star',  n:'The Mask',         r:'l',sk:['fans',.25], d:'Secret pop star. Do NOT say it out loud.'},
@@ -90,13 +90,26 @@ const CREW=[
  {id:'baby',  n:'Baby CEO',         r:'l',sk:['all',.12],  d:'Naps at 2. Fires people at 3.'},
  {id:'human', n:'Definitely Human', r:'l',sk:['luck',.2],  d:'Hello fellow Earth buyers. I have knees.'},
  {id:'moreau',n:'Madame Moreau',    r:'l',sk:['trend',.25],d:'Old luxury. Older grudges.',boss:1},
- {id:'mega',  n:'Mr. Mega',         r:'l',sk:['drop',.25], d:'Copied his own résumé.',boss:1}
+ {id:'mega',  n:'Mr. Mega',         r:'l',sk:['drop',.25], d:'Copied his own résumé.',boss:1},
+ // The parody crew. 'labdex' (Lab Dex) and 'dex' (the rival) are two different people.
+ {id:'milo',  n:'Milo',             r:'c',sk:['tap',.15],  d:'Holds the thread. Also the panic.'},
+ {id:'jason', n:'Jason Lorito',     r:'c',sk:['off',.06],  d:'Fixes boats, vans and zippers.'},
+ {id:'monty', n:'Monty Fontana',    r:'r',sk:['shop',.08], d:'Say hello to his little hanger.'},
+ {id:'tyke',  n:'Tyke Bison',       r:'r',sk:['tap',.25],  d:'Retired champ. Punches buttonholes.'},
+ {id:'labdex',n:'Lab Dex',          r:'r',sk:['trend',.08],d:'Blue gloves. Never misses a stain.'},
+ {id:'trevor',n:'Trevor',           r:'r',sk:['drop',.08], d:'Those jeans were not sold ripped.'},
+ {id:'walter',n:'Walter Black',     r:'e',sk:['all',.06],  d:'Taught chemistry. Now he dyes shirts.'},
+ {id:'weeknight',n:'The Weeknight', r:'e',sk:['hype',.12], d:'Only sings Monday to Thursday.'},
+ {id:'profzip',n:'Prof. Zip',       r:'e',sk:['luck',.1],  d:'Invented a zipper to next Tuesday.'},
+ {id:'blake', n:'Blake',            r:'l',sk:['fans',.25], d:'Cries at every perfect seam.'}
 ];
 const crewById=id=>CREW.find(c=>c.id===id);
 
 // Trends: a color family plus a graphic. Matching each part multiplies that floor.
 const TREND_COL=[['Red','#c8262c'],['Orange','#e2631f'],['Yellow','#f2c230'],['Green','#3ca35a'],['Blue','#2747a8'],['Pink','#e8a7b8'],['Black','#1d1d1f'],['White','#f3f1ec'],['Purple','#6d4bb0']];
 const TREND_IC=['bolt','skull','flame','heart','star','crown','smile'];
+// Which trend a picture counts for. The realistic ones (r_...) count like their cartoon cousins.
+const LIKE={hotskull:'skull',fireskull:'skull',chromestar:'star',nautical:'star',shooting:'star',gothstar:'star',starcluster:'star',orbitstar:'star',dripstar:'star',barbstar:'star',firestar:'star',wingstar:'star',crackstar:'star',rainbolt:'bolt',wingbolt:'bolt',firebolt:'bolt',boltskull:'skull',forked:'bolt',boltring:'bolt',starbolt:'bolt',shatter:'bolt',brokenheart:'heart',wingheart:'heart'},looksLike=k=>{const b=String(k||'').replace(/^r_/,'');return LIKE[b]||b};
 const TREND_MIN=60, TREND_X=1.5;                  // minutes a trend lasts; bonus for each matching part
 
 // Real-money products. cash packs give minutes of current income so they never go stale.
@@ -114,4 +127,4 @@ const PID=id=>'com.ragstoracks.game.'+id;         // store product identifier
 const RECRUIT={c:40,r:110,e:320,l:850};
 const NIGHTCOST=250;                               // gems: crew works 12 h while you are away instead of 3 h
 const DAILY=[{gems:10},{cash:10},{pack:1},{gems:20},{cash:20},{gems:30},{pack:3}]; // cash = minutes of income
-if(typeof module!=='undefined')module.exports={FLOORS,UPG,UPGB,UPGAT,STEPS,STEPX,SHOP,CITIES,RAR,CREW,CREWUP,TREND_COL,TREND_IC};
+if(typeof module!=='undefined')module.exports={FLOORS,UPG,UPGB,UPGAT,STEPS,STEPX,SHOP,CITIES,RAR,CREW,CREWUP,TREND_COL,TREND_IC,looksLike};

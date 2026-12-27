@@ -62,28 +62,15 @@ const HAIRS=[['fade','Curly Fade'],['messy','Messy'],['curtains','Curtains'],['q
 
 // ---------- hero face ----------
 const EX=[-33,46],EY=12;   // eye centres: the face looks slightly to the right
-const EYEC={a:'#6b3d22',b:'#4d6b3a'};
-function heye(b,m,i){
- const s=i?1:-1,lash=b==='b';let g;            // s = outer side
- if(m==='sleep')g=line('M-23 2Q0 18 23 2',null,9)+(lash?line(`M${s*23} 2l${s*10} 4M${s*17} 9l${s*8} 7`,null,6):'');
- else if(m==='love')g=line('M-24 8Q0 -26 24 8',null,11)+(lash?line(`M${s*24} 6l${s*11} -5`,null,7):'');
- else{
-  const wide=m==='sweat',low=m==='meh',mad=m==='mad';
-  const up=mad?(s>0?'M-25 -1Q2 -8 25 -17':'M-25 -17Q-2 -8 25 -1'):low?'M-26 -3Q0 -10 26 -3':wide?'M-24 -4Q0 -34 24 -4':'M-25 0C-17 -20 16 -21 25 -4';
-  const lo=mad||low?'Q22 21 0 21Q-22 21 ':wide?'Q26 24 0 24Q-26 24 ':'C23 14 12 18 0 18C-14 18 -23 13 ';
-  const x0=up.match(/^M(-?[\d.]+) (-?[\d.]+)/);
-  const id='he'+(++UID);
-  g=`<clipPath id="${id}"><path d="${up}${lo}${x0[1]} ${x0[2]}Z"/></clipPath>`+flat(`${up}${lo}${x0[1]} ${x0[2]}Z`,'#fffaf2')
-   +`<g clip-path="url(#${id})">`+(wide?dot(3,-2,9,INK):`<ellipse cx="4" cy="0" rx="14.5" ry="16" fill="${EYEC[b]}" stroke="none"/><ellipse cx="4" cy="-1" rx="10" ry="11.5" fill="${INK}" stroke="none"/>`+dot(-.5,-5,4.8,'#fff')+dot(9,7,2.8,'#fff'))
-   +flat(up+`L26 -40H-26Z`,'#000',0)+line(up,'#3a2440" opacity=".28',18)+'</g>'
-   +line(`M-18 ${low||mad||wide?18:15}Q0 ${low||mad||wide?25:22} 18 ${low||mad||wide?17:14}`,null,4.5)+line(up,null,lash?10.5:8.5)+line(lash?`M${s*25} ${mad?-15:-2}l${s*13} -8M${s*20} ${mad?-15:-11}l${s*9} -11`:`M${s*26} ${mad?-16:-2}l${s*2} -1`,null,lash?7:8);
- }
- return at(EX[i],EY,g,0,i?.96:1);
-}
+const EYEC={a:'#7a4a24',b:'#4f7a3c'};
+// The same eyes as the crew (EYE in people.js), a little larger because the player is always up close.
+const heye=(b,m,i,skin)=>at(EX[i],EY,personArt.eye(b==='a'?'open':'round',m,i?1:-1,{ec:EYEC[b],skin,lash:b==='b'}),0,i?1.12:1.18);
 // Tapered brows: friendly by default, the right one a touch higher. That is the whole attitude.
 const HB={happy:[[-58,-24,-38,-39,-12,-29],[26,-33,50,-49,74,-30]],love:[[-58,-30,-38,-46,-12,-37],[26,-39,50,-54,74,-37]],meh:[[-60,-18,-38,-24,-12,-21],[26,-27,50,-46,74,-26]],
  sweat:[[-60,-22,-40,-38,-14,-44],[28,-46,52,-42,74,-24]],mad:[[-62,-30,-38,-28,-10,-12],[24,-12,50,-28,76,-32]],sleep:[[-58,-16,-38,-28,-12,-21],[26,-23,50,-32,74,-18]]};
-function hbrow(b,m,i,c){const [x0,y0,x1,y1,x2,y2]=(HB[m]||HB.happy)[i],w=b==='b'?8:13;
+const HBA={happy:[[-62,-25,-38,-37,-10,-28],[24,-31,50,-46,78,-29]],meh:[[-62,-18,-38,-23,-10,-18],[24,-24,50,-40,78,-24]]};   // him: lower, straighter, heavier
+function hbrow(b,m,i,c){const [x0,y0,x1,y1,x2,y2]=(b==='a'&&HBA[m]||HB[m]||HB.happy)[i],w=b==='b'?8:14.5;
+ if(b==='a'){const l=i?[x2,y2]:[x0,y0],n=i?[x0,y0]:[x2,y2];return flat(`M${n[0]} ${n[1]-w/2}Q${x1} ${y1-w*.7} ${l[0]} ${l[1]-w*.16}L${l[0]} ${l[1]+w*.26}Q${x1} ${y1+w*.62} ${n[0]-(i?-3:3)} ${n[1]+w/2}Q${n[0]+(i?-3:3)} ${n[1]+w/2} ${n[0]+(i?-3:3)} ${n[1]+2}Q${n[0]+(i?-4:4)} ${n[1]-w/2+1} ${n[0]} ${n[1]-w/2}Z`,c)}
  // thick at the nose side, thin at the temple
  const inn=i?[x0,y0]:[x2,y2],out=i?[x2,y2]:[x0,y0];
  return flat(`M${inn[0]} ${inn[1]-w/2}Q${x1} ${y1-w*.8} ${out[0]} ${out[1]}Q${x1} ${y1+w*.55} ${inn[0]} ${inn[1]+w/2}Q${inn[0]-(i?4:-4)} ${inn[1]} ${inn[0]} ${inn[1]-w/2}Z`,c)}
@@ -93,9 +80,10 @@ function hmouth(b,m){const lip=b==='b'?'#c9405c':null;
  if(m==='sweat')return line('M-14 74Q-4 66 6 73T26 73T42 70',null,8);
  if(m==='mad')return line('M-14 78Q12 62 40 74',null,9);
  if(m==='sleep')return P('M6 74Q14 66 22 74Q22 84 14 84Q6 84 6 74Z','#5b1c34','stroke-width="6"');
- return (lip?flat('M-14 66Q14 80 40 62Q34 88 14 88Q-6 86 -14 66Z',lip,.55):'')+line('M-20 64Q12 86 44 58',null,8)+line('M-23 67Q-23 62 -18 61M42 54Q47 56 47 61',null,6)+(lip?'':line('M8 90Q16 92 24 88','#000" opacity=".22',5));
+ if(!lip)return line('M-17 67Q12 84 43 60',null,8.5)+line('M38 55Q45 55 47 63',null,5.5)+line('M4 91Q14 94 23 91','#000" opacity=".2',5);
+ return (lip?flat('M-14 66Q14 80 40 62Q34 88 14 88Q-6 86 -14 66Z',lip,.55):'')+line('M-20 64Q12 86 44 58',null,8)+line('M-23 67Q-23 62 -18 61M42 54Q47 56 47 61',null,6);
 }
-const JAW={a:'L84 18C84 60 68 90 26 102Q4 108 -18 102C-62 90 -82 60 -83 18Z',b:'L83 16C82 54 52 90 14 103Q4 107 -6 103C-50 90 -80 54 -82 16Z'};
+const JAW={a:'L84 24C84 48 80 63 70 74Q58 88 43 98Q32 105 20 105H-6Q-20 105 -31 98Q-50 87 -62 74C-75 60 -83 46 -84 24Z',b:'L83 16C82 54 52 90 14 103Q4 107 -6 103C-50 90 -80 54 -82 16Z'};
 const FACEP=b=>`M-84 -12C-94 -126 96 -126 85 -12`+JAW[b];
 
 // ---------- extras ----------
@@ -133,16 +121,18 @@ const HX={
 // ---------- the player's hat on a head (also used for crew and shoppers) ----------
 // The crown is the real garment picture, the brim is redrawn so it points where the head looks. flip keeps words readable when the person faces left.
 function hatArt(d,flip){
- const cap=d.garment==='cap',c=d.color,id='hc'+(++UID),f=flip?-1:1;
- const [sx,sy,ox,oy]=cap?[1.07,.68,-214,-222]:[1.03,.46,-206,-198];
- const body=cap?'M108 266 C104 172 140 114 200 112 C260 114 296 172 292 266 Q200 246 108 266Z':'M112 300 C108 186 146 104 200 102 C254 104 292 186 288 300 Z M100 272 Q200 262 300 272 Q308 322 300 372 Q200 380 100 372 Q92 322 100 272Z';
- const o=xf(body,x=>x).replace(/-?\d*\.?\d+/g,m=>m);
- const base=garmentSVG({...d,logoOn:false,stk:[]},{lite:true,x:0,y:0,w:400,h:440});
- const box=shapeOf(d).boxes,b=box[d.place]||Object.values(box)[0],art=decals(d,b,1);
- return `<g transform="translate(4 0)"><g transform="scale(${f} 1)"><clipPath id="${id}"><path d="${body}" clip-rule="nonzero"/></clipPath><g transform="translate(${ox} ${oy}) scale(${sx} ${sy})"><path d="${o}" fill="${c}" stroke-width="${cap?20:22}"/><g clip-path="url(#${id})" stroke="none">${base}</g></g>
- ${art.map(a=>at(a.x*sx+ox,a.y*sy+oy-(cap?15:2),a.svg,0,a.s*(cap?.96:1.15))).join('')}</g>
- ${cap?P('M-92 -44C-40 -72 60 -74 98 -46C150 -34 156 -8 128 -8C84 -32 -24 -34 -82 -20Q-104 -26 -92 -44Z',shade(c,lum(c)<.2?.12:-.14))+line('M-70 -40Q14 -66 92 -36',shade(c,lum(c)<.2?.4:.3),5)
- :line('M-98 -52Q0 -66 98 -52M-102 -30Q0 -42 102 -30','#000" opacity=".0',2)}</g>`;
+ const c=d.color,f=flip?-1:1,box=shapeOf(d).boxes,art=decals(d,box[d.place]||Object.values(box)[0],1),bare={...d,logoOn:false,stk:[]};
+ if(d.garment==='cap'){
+  // The same drawing as in the studio, crown and brim each fitted to the head, then inked again so every line has the weight of the face.
+  const bc=okHex(d.sc)?d.sc:c,piece=(path,T,crown)=>{const id='hc'+(++UID);return`<clipPath id="${id}"><path d="${path}"/></clipPath><path d="${path}" fill="${crown?c:bc}"/><g clip-path="url(#${id})" stroke="none"><g transform="translate(${T[2]} ${T[3]}) scale(${T[0]} ${T[1]})">${garmentSVG(bare,{lite:true,x:0,y:0,w:400,h:440,crown})}</g></g><path d="${path}" fill="none"/>`};
+  const on=a=>{const low=a.y>250,T=low?CAPT.brim:CAPT.crown;return at(f1(a.x*T[0]+T[2]),f1(a.y*T[1]+T[3]),a.svg,0,a.s*(low?.46:.84))},ax=CAPT.crown[0]*212+CAPT.crown[2];
+  // The cap looks where the head looks, only the prints turn around so they can be read.
+  const prints=low=>`<g${flip?` transform="translate(${f1(ax*2)} 0) scale(-1 1)"`:''}>${art.filter(a=>a.y>250===low).map(on).join('')}</g>`;
+  return P(capKnob(CAPH.btn,17),shade(c,lum(c)<.2?.12:-.18))+piece(CAPH.crown,CAPT.crown,1)+prints(false)+P(CAPH.edge,shade(bc,-.55))+piece(CAPH.brim,CAPT.brim)+prints(true)}
+ const id='hc'+(++UID),sx=1.03,sy=.46,ox=-206,oy=-198;
+ const body='M112 300 C108 186 146 104 200 102 C254 104 292 186 288 300 Z M100 272 Q200 262 300 272 Q308 322 300 372 Q200 380 100 372 Q92 322 100 272Z';
+ const prints=art.map(a=>at(a.x*sx+ox,a.y*sy+oy-2,a.svg,0,a.s*1.15)).join('');
+ return `<g transform="translate(4 0) scale(${f} 1)"><clipPath id="${id}"><path d="${body}" clip-rule="nonzero"/></clipPath><g transform="translate(${ox} ${oy}) scale(${sx} ${sy})"><path d="${body}" fill="${c}" stroke-width="22"/><g clip-path="url(#${id})" stroke="none">${garmentSVG(bare,{lite:true,x:0,y:0,w:400,h:440})}</g></g>${prints}</g>`;
 }
 // Logo, stickers and rips as separate pictures, each in its own 1:1 space, so squashing the cloth never squashes the print.
 // Returns [{x,y,svg,s}] with x,y in garment space.
@@ -161,20 +151,20 @@ function decals(d,box,uid){
 // ---------- hero head, in head space ----------
 function headArt(L){
  const {base:b,skin:s,hc:h,hat,mood:m}=L,H=(HAIR[L.hair]||HAIR.fade)(h,s),sh=shade(s,-.17),ex=wear(L.extra),has=k=>ex.includes(k),bc=lum(h)>.45?mix(shade(h,-.3),'#7a3a16',.5):lum(h)<.18?INK:shade(h,-.3);
- const hid='hh'+(++UID),under=a=>hat?`<clipPath id="${hid+a}"><path d="M-240 -44H240V260H-240Z"/></clipPath><g clip-path="url(#${hid+a})">`:'<g>';
+ const hid='hh'+(++UID),under=a=>hat?`<clipPath id="${hid+a}"><path d="${hat.garment==='cap'?'M-98 -48Q-130 -36 -240 40V260H240V40Q130 -30 100 -56Z':'M-240 -44H240V260H-240Z'}"/></clipPath><g clip-path="url(#${hid+a})">`:'<g>';
  const cid='fc'+(++UID),capHair=hat&&['topknot','buns','pony','puffs'].includes(L.hair);
  const back=H.b?(hat&&L.hair==='topknot'?'':hat&&L.hair==='afro'?at(0,34,H.b,0,.9):capHair&&L.hair!=='pony'?at(0,L.hair==='buns'?62:40,H.b):hat&&L.hair==='pony'?at(0,30,H.b):under('b')+H.b+'</g>'):'';
  if(L.part==='back')return H.b?`<g stroke="${INK}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">${back}</g>`:'';
- const blush=m==='love'?.55:m==='mad'?.5:.26;
+ const blush=m==='mad'?.5:b==='a'?(m==='love'?.3:0):m==='love'?.55:.26;
  return `<g stroke="${INK}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">${L.part?'':back}
  ${sides(k=>P(`M${k*80} -6Q${k*108} -14 ${k*106} 14Q${k*102} 40 ${k*80} 34Z`,s)+line(`M${k*88} 6Q${k*98} 4 ${k*95} 18`,sh,5))}
- ${has('hoops')?HX.hoops():line('M-93 32v.1',INK,13)+line('M-93 32v.1','#ffc531',6)}
+ ${has('hoops')?HX.hoops():b==='b'?line('M-93 32v.1',INK,13)+line('M-93 32v.1','#ffc531',6):''}
  <clipPath id="${cid}"><path d="${FACEP(b)}"/></clipPath>${P(FACEP(b),s,'stroke="none"')}
  <g clip-path="url(#${cid})" stroke="none"><path d="M90 -60V120H-30Q50 104 66 50Q76 6 70 -60Z" fill="${sh}"/><path d="M-96 -20Q0 ${hat?-14:FRINGE.includes(L.hair)?-26:-50} 96 -20V-120H-96Z" fill="${sh}"/>
  <ellipse cx="-52" cy="46" rx="19" ry="12" fill="${m==='mad'?'#ff2a1a':'#ff5a55'}" opacity="${blush}"/><ellipse cx="64" cy="46" rx="16" ry="12" fill="${m==='mad'?'#ff2a1a':'#ff5a55'}" opacity="${blush}"/><path d="M-70 40Q-66 74 -38 88" fill="none" stroke="${shade(s,.35)}" stroke-width="6" stroke-linecap="round" opacity=".5"/></g>
  ${P(FACEP(b))}
- ${has('plaster')?HX.plaster():''}${line(b==='a'?'M8 30Q26 44 6 50':'M10 34Q22 44 10 49',shade(s,-.5),7)}
- ${has('gum')&&m!=='sleep'?HX.gum():hmouth(b,m)}${heye(b,m,0)}${heye(b,m,1)}${hbrow(b,m,0,bc)}${hbrow(b,m,1,bc)}
+ ${has('plaster')?HX.plaster():''}${line(b==='a'?'M14 19L23 42Q18 49 5 46':'M10 34Q22 44 10 49',shade(s,-.5),7)}
+ ${has('gum')&&m!=='sleep'?HX.gum():hmouth(b,m)}${heye(b,m,0,s)}${heye(b,m,1,s)}${hbrow(b,m,0,bc)}${hbrow(b,m,1,bc)}
  ${under('f')}${hat&&L.hair==='afro'?'':H.f}</g>
  ${has('round')?HX.round():has('shades')?HX.shades():has('hearts')?HX.hearts():''}
  ${hat?hatArt(hat,L.flip):''}${has('crown')?HX.crown(!!hat):has('phones')?HX.phones():''}
@@ -185,7 +175,7 @@ const HV=[-175,-196,350,400];   // head picture box: x y w h
 function heroHead(o={}){
  const L=look(o);return `<svg viewBox="${o.vb||'-150 -196 332 316'}" class="hhead${o.cls?' '+o.cls:''}" aria-hidden="true">${headArt(L)}</svg>`}
 function look(o){const H=(typeof S!=='undefined'&&S.hero)||{};const d=(k)=>o[k]!==undefined?o[k]:H[k];
- return{base:d('base')||'a',skin:d('skin')||'#c68e63',hair:d('hair')||'fade',hc:d('hc')||'#2c2230',extra:d('extra')||[],mood:o.mood||'happy',hat:design(d('hat')),top:design(d('top')),pants:design(d('pants')),flip:o.flip}}
+ return{base:d('base')||'a',skin:d('skin')||'#eab58a',hair:d('hair')||'fade',hc:d('hc')||'#2c2230',extra:d('extra')||[],mood:o.mood||'happy',hat:design(d('hat')),top:design(d('top')),pants:design(d('pants')),flip:o.flip}}
 const design=d=>!d?null:typeof d==='string'?(typeof S!=='undefined'&&S.designs?.[d])||null:d.garment?d:null;
 
 // ================= THE RIG =================
@@ -243,6 +233,7 @@ const handArt=(c,k)=>{const sh=shade(c,-.3);return `<svg viewBox="-18 -12 36 38"
  k==='open'?P('M-8 -5Q-10 2 -14 1Q-17 5 -13 9L-9 11Q-11 22 -6 22Q-3 22 -3 15Q-2 25 2 24Q5 23 3 15Q7 23 10 20Q12 17 8 11Q14 13 14 9Q14 5 9 3L8 -5Z',c)
  :k==='peace'?P('M-6 7L-11 21Q-9 26 -5 23L0 11L5 23Q10 25 10 20L6 7Z',c)+P('M-9 -5Q-12 6 -7 11Q0 15 8 11Q12 5 9 -5Z',c)+line('M-1 5Q4 3 6 7',null,3)
  :k==='tent'?P('M-8 -7Q-14 6 -8 16Q0 26 10 20Q15 14 9 10Q5 13 3 8Q9 2 8 -7Z',c)+dot(-3,2,1.8,sh)+dot(-3,9,1.8,sh)
+ :k==='glove'?P('M-11 2Q-17 12 -12 21Q-2 27 8 22Q15 14 10 2Z',c)+P('M8 6Q15 5 14 12Q12 17 7 14Z',c)+line('M-8 11Q-8 17 -4 19','#ffffff" opacity=".45',2.4)+P('M-10 -4H9V3H-10Z','#fffaf2')
  :k==='wing'?P('M-9 -8Q-14 8 -8 22Q-3 20 -2 15Q1 24 5 22Q7 18 6 13Q11 17 12 13Q13 2 9 -8Z',c)
  :P('M-9 -6Q-13 5 -10 13Q-4 20 4 18Q12 15 11 5L9 -6Z',c)+line('M9 1Q13 6 8 11M-3 18Q-5 14 -3 11M3 18Q2 14 3 11',null,3)}</g></svg>`};
 
@@ -268,7 +259,7 @@ function bodyExtras(ex,w,H){let a='',b='';
  return[a,b]}
 // The top as it is worn: real cloth picture fitted to the body, prints at true shape, then collar, light and ink.
 function topArt(d,skin,tw,H,ex){
- const sh=shapeOf(d),GH={tee:372,crew:370,hoodie:378,zip:378,denimj:350,bomber:350,vest:360,puffer:372}[d.garment]-(d.fit==='Cropped'?(d.garment==='tee'?70:56):0);
+ const sh=shapeOf(d),GH={tee:342,crew:360,hoodie:364,zip:364,denimj:348,bomber:346,vest:330,puffer:362}[d.garment]-(d.fit==='Cropped'?(d.garment==='tee'?70:56):0);
  const sx=.45,sy=(H+2)/(GH-78),oy=-80*sy+1,id='tt'+(++UID),c=d.color,g=d.garment,k=topKit(d),bw=tw-3,D=torsoD(tw,bw,H,k.puff),dk=lum(c)<.2;
  const box=sh.boxes[d.place]||sh.boxes[sh.places[0][0]],big=d.place==='big';
  const base=garmentSVG({...d,logoOn:false,stk:[]},{lite:true,x:0,y:0,w:400,h:440});
@@ -290,7 +281,7 @@ const overArt=(L,s)=>`<svg viewBox="${TBOX.join(' ')}"><g stroke="${INK}" stroke
 
 function pantsKit(d){const g=d.garment,f=d.fit,c=d.color,fab=fabOf(d),short=g==='shorts';
  return{col:c,short,w:{Baggy:33,Straight:28,Skinny:23,Flared:26,Joggers:29,Regular:32,Jorts:35}[f]||29,hem:f==='Flared'?35:f==='Joggers'?25:0,cuff:f==='Joggers'?shade(c,lum(c)<.25?.16:-.16):fab==='denim'&&!short?shade(c,.3):null,
-  cargo:g==='cargo',side:fab==='fleece'&&!short&&cdist(d.accent||'#ffffff',c)>60?d.accent:null,seam:fab==='denim'?'#e0a04a':null,d}}
+  cargo:g==='cargo',side:null,seam:fab==='denim'?'#e0a04a':null,d}}
 // Prints, stickers and rips that sit on one leg. part 0 = thigh, 1 = shin. Leg picture box: 44 x 60 around the middle of that half.
 function legArt(d,leg,part){
  const sh=shapeOf(d),box=sh.boxes[d.place]||sh.boxes.thigh,xc=leg?248:152,y0=part?250:90,y1=part?428:250,all=decals(d,box);
@@ -336,24 +327,24 @@ function crewKit(who,td,pd,hd,flip){
  const lg=CLEGS[id]||R.legs||L.legs||(R.fur?[R.fur,R.fur]:0)||[LEGC[(w*7+(L.dy||0)*3+400)%LEGC.length],SHOEC[(w*5+(L.b||80)+400)%SHOEC.length]],sl=personArt.sleeve(L),skin=R.fur||L.skin;
  const tw=clamp(w*.46,29,54),long=R.long??({coat:24,cardi:12}[L.top]||0);
  const k={leg:R.leg??Math.round(86-34*small),TH:R.TH??Math.round(84-16*small),bs:clamp(w/86,.8,1.24),hs:.53*(L.hs||.88)/.88,hy:-55,hip:R.hip??clamp(tw*.4,11,20),aw:clamp(w*.19,13,21),idle:L.prop?2:0,shoe:R.shoe||lg[2]||'kick',shoeC:lg[1],hand:R.hand||skin,handK:R.handK,
-  len:sl.len,cuff:sl.len==='l'&&!R.fur?shade(sl.col,lum(sl.col)<.3?.2:-.2):null,sw:sl.len==='s'?26:clamp(w*.27,21,31),tw,long,stripe:sl.stripe,pc:lg[0],pw:R.pw??clamp(tw*.68,20,34),R};
+  len:sl.len,cuff:sl.len==='l'&&!R.fur?shade(sl.col,lum(sl.col)<.3?.2:-.2):null,sw:sl.len==='s'?26:clamp(w*.27,21,31),tw,long,stripe:sl.stripe,pc:lg[0],pw:R.pw??clamp(tw*.68,20,34),shortP:R.short,lw:R.lw,R};
  limbCols(k,sl.col);const b=R.b??clamp((L.b||80)*.46,26,62);
  k.tart=()=>crewTorso(L,tw,b,k.TH,long);if(personArt.body(L).over)k.over=()=>overArt(L,tw/w);k.fbT=torsoD(tw,b,k.TH+long);k.fbC=L.c||skin;
  dress(k,skin,td,pd,[]);
  const HL=hd?{...L,hat:null,_hat:hd}:L,F=personArt.prep(HL);
  k.head=(m,part)=>`<svg viewBox="-180 -270 360 485">${personArt.head(HL,m,part)}${hd&&part!=='back'?`<g stroke="${INK}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" transform="translate(-4 4)">${hatArt(hd,!!flip)}</g>`:''}</svg>`;
  k.back=/<path|<g t|<circle/.test(personArt.head(HL,'happy','back'));k.HB=[-180,-270,360,485];
- k.lids=L.glass||L.eyes||L.face||L.headArt&&!R.lids||R.noBlink?null:[5-42*(F.sp||1),5+42*(F.sp||1),-3,30*(F.es||1),24*(F.es||1)];
+ k.lids=L.glass||L.eyes||L.face||L.headArt&&!R.lids||R.noBlink?null:[5-42*(F.sp||1),5+42*(F.sp||1),-1,32*(F.es||1),28*(F.es||1)];
  k.fbH='M-84 -12C-94 -146 96 -146 85 -12C84 60 58 100 0 104C-60 100 -82 60 -84 -12Z';k.fbHC=L.hc&&L.hair!=='bald'?L.hc:skin;
  return k}
 
 // ---------- posing ----------
 // One reused set of joints, so nothing is allocated per frame. n = near side (viewer's left), f = far side.
-const J={by:0,jump:0,lean:0,tilt:0,hx:0,hy:0,br:0, nhx:0,nhy:0,nex:0,ney:0,nr:0,nk:'fist', fhx:0,fhy:0,fex:0,fey:0,fr:0,fk:'fist', nfx:0,nfy:0,nfr:0,nkx:0,nky:0, ffx:0,ffy:0,ffr:0,fkx:0,fky:0, front:0,flip:0};
+const J={by:0,jump:0,lean:0,tilt:0,hx:0,hy:0,br:0, nhx:0,nhy:0,nex:0,ney:0,nr:0,nk:'fist', fhx:0,fhy:0,fex:0,fey:0,fr:0,fk:'fist', nfx:0,nfy:0,nfr:0,nkx:0,nky:0, ffx:0,ffy:0,ffr:0,fkx:0,fky:0, front:0,flip:0,fold:0};
 const sin=Math.sin,cos=Math.cos,abs=Math.abs;
 function pose(k,p,t){
  const j=J,sw=k.tw-4,SY=-(k.leg+k.TH)+14,HP=-k.leg,AL=k.TH*.8+4,h=k.hip;
- j.by=j.jump=j.lean=j.tilt=j.hx=j.hy=0;j.br=sin(t*2.1);j.nk=j.fk=k.handK||'fist';j.front=0;j.flip=0;
+ j.by=j.jump=j.lean=j.tilt=j.hx=j.hy=0;j.br=sin(t*2.1);j.nk=j.fk=k.handK||'fist';j.front=0;j.flip=0;j.fold=0;
  // relaxed stand, feet a little apart, near foot turned out
  j.nfx=-h-3;j.ffx=h+1;j.nfy=j.ffy=0;j.nfr=j.ffr=0;j.nkx=-h-3;j.fkx=h+3;j.nky=j.fky=HP/2;
  j.nhx=-sw-13;j.nhy=SY+AL;j.nex=-sw-20;j.ney=SY+AL*.5;j.nr=.12;j.fhx=sw+12;j.fhy=SY+AL;j.fex=sw+20;j.fey=SY+AL*.5;j.fr=-.12;
@@ -375,7 +366,7 @@ function pose(k,p,t){
   else{j.nhy+=j.br*.8;j.fhy+=j.br*.8}
  }
  else if(p==='sew'){const a=t*11,b=sin(a),c=sin(a*.5);j.by=abs(b)*-1.2;j.lean=.07;j.tilt=.05+c*.015;j.hx=5;j.hy=2;j.front=1;
-  j.nhx=sw*.6+c*5;j.nhy=SY+k.TH*.5+b*2.6;j.nex=-sw-16;j.ney=SY+AL*.86;j.nr=-1.3;j.fhx=sw+17-c*5;j.fhy=SY+k.TH*.46-b*2.6;j.fex=sw+15;j.fey=SY+AL*.86;j.fr=-1.2}
+  j.nhx=sw*.6+c*5;j.nhy=SY+k.TH*.5+b*2.6;j.nex=-sw-16;j.ney=SY+AL*.86;j.nr=-1.3;j.fhx=sw+30-c*5;j.fhy=SY+k.TH*.52-b*2.6;j.fex=sw-1;j.fey=SY+AL*.84;j.fr=-1.45;j.fold=1}
  else if(p==='cheer'){const a=t*6.4,u=abs(sin(a)),q=sin(a*2);j.jump=-u*u*30;j.by=u<.3?(.3-u)*16:0;const y=SY-52-u*10;
   j.nhx=-sw-30+q*3;j.nhy=y;j.nex=-sw-32;j.ney=SY-2;j.nr=2.75;j.fhx=sw+30+q*3;j.fhy=y-2;j.fex=sw+32;j.fey=SY-2;j.fr=-2.75;j.nk=j.fk=k.handK||'open';
   j.nfy=j.ffy=u*5;j.nfx-=u*5;j.ffx+=u*5;j.nfr=u*.35;j.ffr=u*.35;j.nkx-=u*8;j.fkx+=u*8;j.tilt=q*.04}
@@ -406,11 +397,17 @@ function leg(p,k,hx,hy,kx,ky,fx,fy,r,flip,i){
 }
 const sh2=new Map(),shade2=c=>{let v=sh2.get(c);if(!v)sh2.set(c,v=shade(c,lum(c)<.25?.16:.12));return v};
 function arm(p,k,sx,sy,ex,ey,hx,hy,r,kind,far){
+ if(far&&J.fold){J.fold=0;const w=k.len==='l'?k.sw*.94:k.aw,c=k.len==='l'?k.slF:k.skF,q=.5;
+  if(k.len!=='l'){p.disc(sx,sy,w*.5,c,LB);p.limb(sx,sy,(sx+ex)*q,(sy+ey)*q,ex,ey,0,1,w,w,c,LB)}
+  const u=k.sw,uc=k.len==='n'?null:k.slF;if(uc){const e=k.len==='s'?.55:1;p.disc(sx,sy,u*.5,uc,LB);p.limb(sx,sy,(sx+ex)*q,(sy+ey)*q,ex,ey,0,e,u,k.len==='s'?u*1.04:w,uc,LB);p.disc(sx,sy,u*.5,uc)}
+  p.push(hx,hy,r,kind==='glove'?-1.75:-1,kind==='glove'?1.75:1);p.img('hd~'+k.hand+kind,()=>handArt(k.hand,kind),-18,-12,36,38,.7,k.keep,'h'+kind,'M-9 -6Q-13 5 -10 13Q-4 20 4 18Q12 15 11 5L9 -6Z',k.hand);p.pop();
+  p.disc(ex,ey,w*.5,c,LB);p.limb(ex,ey,(ex+hx)*q,(ey+hy)*q,hx,hy,0,k.cuff?.86:.96,w,w*.86,c,LB);p.disc(ex,ey,w*.5,c);
+  if(k.cuff)p.limb(ex,ey,(ex+hx)*q,(ey+hy)*q,hx,hy,.74,.97,w*.8,w*.78,k.cuff,LW*1.7);return}
  const w=k.sw,aw=k.aw,c=far?k.slF:k.sl;
- p.push(hx,hy,r,far?-1:1,1);p.img('hd~'+k.hand+kind,()=>handArt(k.hand,kind),-18,-12,36,38,.7,k.keep,'h'+kind,'M-9 -6Q-13 5 -10 13Q-4 20 4 18Q12 15 11 5L9 -6Z',k.hand);p.pop();
+ const gl=kind==='glove'?1.75:1;p.push(hx,hy,r,far?-gl:gl,gl);p.img('hd~'+k.hand+kind,()=>handArt(k.hand,kind),-18,-12,36,38,.7,k.keep,'h'+kind,'M-9 -6Q-13 5 -10 13Q-4 20 4 18Q12 15 11 5L9 -6Z',k.hand);p.pop();
  if(k.len!=='l'){
-  if(k.len==='n')p.disc(sx,sy,aw*.56,far?k.skF:k.skin,LB);
-  p.limb(sx,sy,ex,ey,hx,hy,0,1,aw+1,aw-1.5,far?k.skF:k.skin,LB);p.limb(sx,sy,ex,ey,hx,hy,.05,1,aw*.3,aw*.28,k.skD,0,-1.15);
+  if(k.len==='n')p.disc(sx,sy,aw*.6,far?k.skF:k.skin,LB);
+  p.limb(sx,sy,ex,ey,hx,hy,0,1,aw+1,aw-1.5,far?k.skF:k.skin,LB);if(k.len==='n')p.disc(sx,sy,aw*.6,far?k.skF:k.skin);p.limb(sx,sy,ex,ey,hx,hy,.05,1,aw*.3,aw*.28,k.skD,0,-1.15);
   if(k.len==='s'){p.disc(sx,sy,w*.46,c,LB);p.limb(sx,sy,ex,ey,hx,hy,0,.5,w*.92,w*1.06,c,LB);p.disc(sx,sy,w*.46,c);p.limb(sx,sy,ex,ey,hx,hy,.04,.5,w*.28,w*.32,k.slD,0,-1.14);p.limb(sx,sy,ex,ey,hx,hy,.43,.455,w,w,k.slD)}}
  else{
   p.disc(sx,sy,w*.5,c,LB);p.limb(sx,sy,ex,ey,hx,hy,0,k.cuff?.86:.96,w,w*.98,c,LB);p.disc(sx,sy,w*.5,c);p.limb(sx,sy,ex,ey,hx,hy,.04,k.cuff?.86:.96,w*.28,w*.28,k.slD,0,-1.25);
@@ -497,7 +494,7 @@ function bodySVG(who,o={}){
  const s=V.s;V.s='';return `<svg viewBox="${VB[o.vb]||o.vb||(ps==='cheer'||L?.tall||L?.mate?VB.jump:VB.full)}" class="hbody${o.cls?' '+o.cls:''}" aria-hidden="true">${o.shadow===false?'':'<ellipse cx="0" cy="1" rx="52" ry="8" fill="#23172c" opacity=".22"/>'}${s}</svg>`}
 const heroSVG=(o={})=>bodySVG('hero',o);
 const HERO={bases:[{id:'a',n:'Him'},{id:'b',n:'Her'}],
- skins:['#ffe0c7','#f6c39c','#e0a372','#c68e63','#9c6242','#7a4a33','#553327'],
+ skins:['#ffe0c7','#f6c39c','#eab58a','#e0a372','#c68e63','#9c6242','#7a4a33','#553327'],
  hairs:HAIRS.map(([id,n])=>({id,n})),
  hairColors:['#2c2230','#4b2f2a','#7a4a2c','#c4622d','#f2cd72','#e9e4f0','#ff6fae','#5b7be8','#3fb6a8','#8f5be0'],
  extras:EXTRAS,slot:id=>EXBY[id]?.slot,wear};
